@@ -16,6 +16,7 @@ function switchTab(tabId, btnElement) {
 
   document.getElementById(tabId).classList.add("active");
   btnElement.classList.add("active");
+  if (tabId === "tab-preferences") openPreferences();
 }
 
 function formatExpirationText(days) {
@@ -31,11 +32,13 @@ function renderKitchenInventory() {
   const grid = document.getElementById("inventory-grid");
   const title = document.getElementById("inventory-count-title");
   if (!grid) return;
+  const warningDays = getExpirationWarningDays();
+  document.getElementById("expiring-soon-label").textContent = `Expiring Soon (\u2264 ${warningDays} ${warningDays === 1 ? "day" : "days"})`;
 
   let items = getInventoryData().filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesLoc = activeLocation === "All" || item.location === activeLocation;
-    const matchesExp = !expiringOnly || item.daysUntilExpiration <= 3;
+    const matchesExp = !expiringOnly || item.daysUntilExpiration <= warningDays;
     return matchesSearch && matchesLoc && matchesExp;
   });
 
@@ -54,7 +57,7 @@ function renderKitchenInventory() {
     card.className = "food-card";
 
     const isShared = item.owner === "Shared";
-    const isWarning = item.daysUntilExpiration <= 3;
+    const isWarning = item.daysUntilExpiration <= warningDays;
 
     card.innerHTML = `
       <div class="food-name-row">

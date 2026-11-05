@@ -1,21 +1,33 @@
 # Vertical prototyping in the Preferences tab
 
-## Current implementation
+## Report text
 
-The Preferences tab currently contains a heading, a message explaining that preferences are not implemented, and a Back to Kitchen button. This establishes where preferences belong in the overall navigation and gives users a way to leave the unfinished screen. It demonstrates the horizontal structure of the app, but it does not yet implement a vertical preferences task: users cannot enter, review, or save a setting.
+We start in the Preferences tab, where the user can see the current expiration-warning period. By default, Kitchen's Expiring Soon filter includes food expiring within three days. A user who wants more time to plan meals can select Edit warning period, change the value from three to five days, and save their preferences. The confirmation explains that Kitchen now highlights food expiring within five days.
 
-## Proposed vertical task
+When the user returns to Kitchen and turns on Expiring Soon, the filter uses the saved value. Its label also changes to five days, and the expiration badges use the same threshold. For example, a food item expiring in five days now appears in the filtered inventory. This connects the preference to a visible result in the app, reducing the gulf of evaluation because users can check what their change accomplished.
 
-A vertical prototype would develop one preferences task from beginning to end. For example, a household member could configure an expiration reminder by opening Preferences, selecting a reminder category, entering how many days before expiration they want a reminder, reviewing an example reminder, and saving the setting. Returning to Preferences would show the saved selection. This is a proposed task, not existing functionality.
+The edit form begins with the saved value, supporting recognition over recall. Cancel discards an unfinished change, while Save commits it and returns to the settings summary. The input accepts whole numbers from one to thirty, which prevents unsupported warning periods. Reopening Preferences or reloading the page preserves the saved choice. Together, these interactions demonstrate a complete moderate vertical task: view a setting, enter a change, save it, and verify its effect. The setting controls in-app inventory warnings; it does not send device notifications.
 
-The prototype could show a sample reminder inside Preferences rather than send an actual device notification. That would let a reviewer assess whether the setting labels, input controls, review screen, and confirmation communicate the result. It would not establish that reminders appear in the other tabs or that a notification service is implemented.
+One area for future evaluation is whether users understand that this setting applies to Kitchen. The helper text and confirmation name Kitchen explicitly, but a user study would be needed to confirm that the scope is clear. The Recipes filter retains its existing behavior and is not controlled by this preference.
 
-## Design rationale and evaluation
+## Demonstration steps
 
-The task should show the current value before editing so that users can recognize their existing choice. Review and Save would give users a chance to catch a mistake before committing. Cancel should preserve the previous setting, invalid input should receive a specific explanation, and a confirmation should make the saved result visible. Reopening the setting would test whether the prototype preserves the choice across navigation and reloads.
+1. Start in a fresh test browser profile so the default is three days.
+2. Add a Kitchen item named Broccoli with five days until expiration using the existing Add Food form. The original demo inventory has no item expiring in four or five days, so this makes the difference visible.
+3. Open Preferences and select Edit warning period.
+4. Enter 5 and select Save preferences. Observe the confirmation and updated summary.
+5. Select Back to Kitchen and turn on Expiring Soon. Broccoli is included, the label shows five days, and its expiration badge is highlighted.
+6. Return to Preferences, enter another value, and Cancel. The saved five-day setting remains.
+7. Reload and reopen Preferences to confirm persistence.
 
-Evaluation should follow one complete scenario, such as changing the reminder lead time from three days to two days, inspecting the sample reminder, saving, and returning to confirm the value. The task's depth should be classified from the interactions actually implemented. A single toggle is shallow; a form with data entry may be moderate; a deeper classification requires a more involved task spanning multiple views. The current placeholder should not be counted as a moderate or deep task.
+## Screenshots
 
-## Short version for the report
+![Editing the warning period](../output/preferences/screenshots/01-edit-warning.png)
 
-The Preferences tab currently represents the horizontal structure of the application by providing a dedicated place for settings and a clear return action. It does not yet support a complete vertical task. A proposed vertical extension is configuring an expiration reminder through input, review, save, and confirmation. This would allow us to evaluate whether users understand the settings and their consequences. The reminder flow remains proposed and is not counted among the prototype's implemented tasks.
+![Saved preference and confirmation](../output/preferences/screenshots/02-saved-warning.png)
+
+![Kitchen applies the five-day threshold](../output/preferences/screenshots/03-kitchen-five-days.png)
+
+## Development verification
+
+Offline Chrome checks passed for save/confirmation, actual Kitchen filter results and warning badges, reload persistence, Cancel, discarding drafts on navigation, invalid inputs, valid range boundaries, failed storage writes, and malformed stored preferences. No JavaScript page errors were reported. This is development verification, not a user study.

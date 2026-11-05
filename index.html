@@ -41,7 +41,7 @@
         <div class="controls-right">
           <label class="expiring-pill">
             <input type="checkbox" id="expiring-soon-toggle">
-            <span>Expiring Soon (&le; 3 days)</span>
+            <span id="expiring-soon-label">Expiring Soon (&le; 3 days)</span>
           </label>
           <select id="sort-select" class="sort-select">
             <option value="expiry">Sort: Expiration (Soonest)</option>
@@ -280,11 +280,29 @@
 
     <!-- TAB 4: Preferences Screen (Teammate) -->
     <div id="tab-preferences" class="tab-content">
-      <section class="unfinished-panel">
-        <h1>Preferences</h1>
-        <p>Preferences are not implemented in this prototype.</p>
-        <p>Use Kitchen, Shopping, or Recipes to manage food and plan meals.</p>
-        <button type="button" id="preferences-back" class="primary-btn" onclick="switchTab('tab-kitchen', document.querySelectorAll('.nav-button')[0])">Back to Kitchen</button>
+      <section class="preferences-panel" aria-labelledby="preferences-title">
+        <h1 id="preferences-title">Preferences</h1>
+        <p>Choose when food needs your attention.</p>
+        <div id="preferences-summary" class="preferences-setting">
+          <h2>Expiration warnings</h2>
+          <p>Show food in Kitchen's Expiring Soon filter when it expires within <strong id="preferences-current-days">3 days</strong>.</p>
+          <p>Food that has already expired is also included.</p>
+          <button type="button" id="preferences-edit" class="primary-btn">Edit warning period</button>
+        </div>
+        <form id="preferences-form" hidden>
+          <h2>Expiration warnings</h2>
+          <div class="form-group">
+            <label for="expiration-warning-days">Days before expiration</label>
+            <input type="number" id="expiration-warning-days" min="1" max="30" step="1" required inputmode="numeric" aria-describedby="preferences-days-help">
+            <p id="preferences-days-help">Enter a whole number from 1 to 30. Saving updates the Kitchen filter and warning badges.</p>
+          </div>
+          <div class="preferences-actions">
+            <button type="button" id="preferences-cancel" class="secondary-btn">Cancel</button>
+            <button type="submit" id="preferences-save" class="primary-btn">Save preferences</button>
+          </div>
+        </form>
+        <p id="preferences-status" role="status" aria-live="polite"></p>
+        <button type="button" id="preferences-back" class="secondary-btn" onclick="switchTab('tab-kitchen', document.querySelectorAll('.nav-button')[0])">Back to Kitchen</button>
       </section>
     </div>
 
@@ -382,6 +400,7 @@
 </div>
 
 <script src="data.js"></script>
+<script src="preferences.js"></script>
 <script src="app.js"></script>
 <script src="shopping.js"></script>
 <script src="purchase-review.js"></script>
