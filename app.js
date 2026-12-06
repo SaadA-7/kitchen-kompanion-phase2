@@ -20,6 +20,7 @@ function switchTab(tabId, btnElement) {
 }
 
 function formatExpirationText(days) {
+  if (!Number.isFinite(days)) return "No expiration date";
   if (days < 0) return "Expired";
   if (days === 0) return "Expires today";
   if (days === 1) return "Expires tomorrow";
@@ -38,12 +39,12 @@ function renderKitchenInventory() {
   let items = getInventoryData().filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesLoc = activeLocation === "All" || item.location === activeLocation;
-    const matchesExp = !expiringOnly || item.daysUntilExpiration <= warningDays;
+    const matchesExp = !expiringOnly || (Number.isFinite(item.daysUntilExpiration) && item.daysUntilExpiration <= warningDays);
     return matchesSearch && matchesLoc && matchesExp;
   });
 
   items.sort((a, b) => {
-    if (sortBy === "expiry") return a.daysUntilExpiration - b.daysUntilExpiration;
+    if (sortBy === "expiry") return (a.daysUntilExpiration ?? Infinity) - (b.daysUntilExpiration ?? Infinity);
     if (sortBy === "name") return a.name.localeCompare(b.name);
     if (sortBy === "location") return a.location.localeCompare(b.location);
     return 0;
@@ -57,7 +58,7 @@ function renderKitchenInventory() {
     card.className = "food-card";
 
     const isShared = item.owner === "Shared";
-    const isWarning = item.daysUntilExpiration <= warningDays;
+    const isWarning = Number.isFinite(item.daysUntilExpiration) && item.daysUntilExpiration <= warningDays;
 
     card.innerHTML = `
       <div class="food-name-row">
@@ -129,7 +130,8 @@ function openFoodModal(itemId = null) {
 
   form.reset();
   document.getElementById("food-name-input").setCustomValidity("");
-  document.getElementById("food-expiry-input").min = item ? Math.min(0, item.daysUntilExpiration) : 0;
+  const expiryInput = document.getElementById("food-expiry-input");
+  expiryInput.min = Math.min(0, item?.daysUntilExpiration ?? 0);
   editingFoodId = itemId;
   foodDialogReturnId = item ? `edit-food-${item.id}` : "open-add-modal-btn";
   document.getElementById("food-modal-title").textContent = item ? "Edit Food in Kitchen" : "Add Food to Kitchen";
@@ -145,7 +147,7 @@ function openFoodModal(itemId = null) {
     unitInput.value = item.unit;
     document.getElementById("food-location-input").value = item.location;
     document.getElementById("food-owner-input").value = item.owner;
-    document.getElementById("food-expiry-input").value = item.daysUntilExpiration;
+    expiryInput.value = item.daysUntilExpiration ?? "";
   }
 
   document.getElementById("add-food-modal").classList.add("open");
@@ -227,13 +229,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!e.target.reportValidity()) return;
 
     const items = getInventoryData();
+    const expiryInput = document.getElementById("food-expiry-input");
     const food = {
       name: nameInput.value.trim(),
       quantity: Number(document.getElementById("food-qty-input").value),
       unit: document.getElementById("food-unit-input").value,
       location: document.getElementById("food-location-input").value,
       owner: document.getElementById("food-owner-input").value,
-      daysUntilExpiration: Number(document.getElementById("food-expiry-input").value)
+      daysUntilExpiration: expiryInput.value === "" ? null : expiryInput.valueAsNumber
     };
     const isEditing = editingFoodId !== null;
     if (isEditing) {
@@ -245,10 +248,10 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       items[index] = { ...items[index], ...food };
-      if (items[index].expirationDate) {
-        const date = new Date();
-        date.setDate(date.getDate() + food.daysUntilExpiration);
-        items[index].expirationDate = localDateString(date);
+      if (Object.hasOwn(items[index], "expirationDate")) {
+        const expiration = new Date();
+        if (food.daysUntilExpiration !== null) expiration.setDate(expiration.getDate() + food.daysUntilExpiration);
+        items[index].expirationDate = food.daysUntilExpiration === null ? null : localDateString(expiration);
       }
     } else {
       items.push({ id: "item-" + Date.now(), ...food });

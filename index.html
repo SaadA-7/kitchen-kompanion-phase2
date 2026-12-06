@@ -70,7 +70,7 @@
       <footer class="shopping-footer">
         <p id="shopping-status" role="status">Unpurchased items stay on your list.</p>
         <button type="button" id="shopping-undo" class="shopping-button" hidden>Undo removal</button>
-        <button type="button" id="shopping-finish" class="shopping-button shopping-primary">Finish shopping (2)</button>
+        <button type="button" id="shopping-finish" class="shopping-button shopping-primary">Review purchases (2)</button>
       </footer>
       <section id="shopping-editor" hidden aria-labelledby="shopping-editor-title">
         <header class="shopping-header">
@@ -360,8 +360,8 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="food-expiry-input">Days until expiration</label>
-          <input type="number" id="food-expiry-input" value="7" min="0" required>
+          <label for="food-expiry-input">Days until expiration (optional)</label>
+          <input type="number" id="food-expiry-input" value="7" min="0">
         </div>
         <div class="modal-actions">
           <button type="button" id="cancel-add-modal-btn" class="secondary-btn">Cancel</button>

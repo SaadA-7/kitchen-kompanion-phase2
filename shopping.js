@@ -44,9 +44,9 @@
   function updateSummary(message) {
     const count = items.filter(item => item.purchased).length;
     el('shopping-count').textContent = `${count} of ${items.length} purchased`;
-    el('shopping-finish').textContent = `Finish shopping (${count})`;
+    el('shopping-finish').textContent = `Review purchases (${count})`;
     el('shopping-finish').disabled = !count;
-    el('shopping-status').textContent = message || (count ? 'Tap an item name to edit.' : 'Check a purchased item to finish shopping.');
+    el('shopping-status').textContent = message || (count ? 'Tap Edit to change an item.' : 'Check off items to review your purchases.');
     el('shopping-undo').hidden = !removed;
   }
 
@@ -64,27 +64,39 @@
       checkbox.checked = item.purchased;
       checkbox.setAttribute('aria-label', `Purchased: ${item.name}`);
       checkLabel.append(checkbox);
-      const details = document.createElement('button');
-      details.type = 'button';
-      details.id = `shopping-edit-${item.id}`;
-      details.className = 'shopping-item-details shopping-edit';
-      details.setAttribute('aria-label', `Edit ${item.name}`);
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.id = `shopping-edit-${item.id}`;
+      edit.className = 'shopping-edit';
+      edit.setAttribute('aria-label', `Edit ${item.name}`);
+      const details = document.createElement('span');
+      details.className = 'shopping-item-details';
       const name = document.createElement('span');
       name.className = 'shopping-item-name';
       name.textContent = item.name;
       details.append(name);
+
+      const quantity = document.createElement('span');
+      quantity.id = `${edit.id}-quantity`;
+      quantity.className = 'shopping-item-quantity';
+      quantity.textContent = `${item.quantity} ${item.unit}`;
+      const descriptions = [quantity.id];
       if (item.note) {
         const note = document.createElement('span');
+        note.id = `${edit.id}-note`;
         note.className = 'shopping-item-note';
         note.textContent = item.note;
         details.append(note);
+        descriptions.push(note.id);
       }
-      const quantity = document.createElement('span');
-      quantity.className = 'shopping-item-quantity';
-      quantity.textContent = `${item.quantity} ${item.unit}`;
-      row.append(checkLabel, details, quantity);
+      edit.setAttribute('aria-describedby', descriptions.join(' '));
+      const editLabel = document.createElement('span');
+      editLabel.className = 'shopping-button shopping-edit-label';
+      editLabel.textContent = 'Edit';
+      edit.append(details, quantity, editLabel);
+      row.append(checkLabel, edit);
       list.append(row);
-      details.addEventListener('click', () => openEditor(item.id));
+      edit.addEventListener('click', () => openEditor(item.id));
       checkbox.addEventListener('change', () => {
         const next = items.map(entry => entry.id === item.id ? { ...entry, purchased: checkbox.checked } : entry);
         if (!commit(next)) { checkbox.checked = !checkbox.checked; return; }
