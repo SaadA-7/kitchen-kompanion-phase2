@@ -1,11 +1,11 @@
 let activeLocation = "All";
+const selectedLocations = new Set();
+const ALL_LOCATIONS = ["Fridge", "Pantry", "Freezer"];
 let expiringOnly = false;
 let searchQuery = "";
 let sortBy = "expiry";
 let editingFoodId = null;
 let foodDialogReturnId = "open-add-modal-btn";
-
-const ownersOrder = ["Shared", "Alex's", "Suhaas's"];
 
 function switchTab(tabId, btnElement) {
   const tabs = document.querySelectorAll(".tab-content");
@@ -20,82 +20,137 @@ function switchTab(tabId, btnElement) {
 }
 
 function formatExpirationText(days) {
-  if (!Number.isFinite(days)) return "No expiration date";
+  if (!Number.isFinite(days)) return "No date";
   if (days < 0) return "Expired";
-  if (days === 0) return "Expires today";
-  if (days === 1) return "Expires tomorrow";
-  if (days < 30) return `Expires in ${days} days`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days < 30) return `In ${days} days`;
   const months = Math.round(days / 30);
-  return `Expires in ${months} months`;
+  return `In ${months} ${months === 1 ? "mo" : "mos"}`;
+}
+
+function formatUnit(quantity, unit) {
+  const singularMap = {
+    cups: "cup",
+    lbs: "lb",
+    boxes: "box",
+    cans: "can",
+    eggs: "egg",
+    bags: "bag"
+  };
+  const pluralMap = {
+    bag: "bags",
+    box: "boxes",
+    cup: "cups",
+    can: "cans",
+    egg: "eggs",
+    lb: "lbs",
+    loaf: "loaves",
+    pack: "packs",
+    bottle: "bottles"
+  };
+  if (quantity === 1 && singularMap[unit]) return singularMap[unit];
+  if (quantity !== 1 && pluralMap[unit]) return pluralMap[unit];
+  return unit;
+}
+
+function syncLocationFilterButtons() {
+  const isAll = selectedLocations.size === 0;
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    const loc = btn.dataset.location;
+    const isActive = loc === "All" ? isAll : selectedLocations.has(loc);
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
 }
 
 function renderKitchenInventory() {
   const grid = document.getElementById("inventory-grid");
   const title = document.getElementById("inventory-count-title");
   if (!grid) return;
+
+  // Keep multi-select filters in sync if another tab (e.g. purchase-review.js) resets activeLocation to "All".
+  if (activeLocation === "All" && selectedLocations.size > 0) {
+    selectedLocations.clear();
+    syncLocationFilterButtons();
+  }
+
   const warningDays = getExpirationWarningDays();
-  document.getElementById("expiring-soon-label").textContent = `Expiring Soon (\u2264 ${warningDays} ${warningDays === 1 ? "day" : "days"})`;
+  document.getElementById("expiring-soon-label").textContent =
+    `Expiring (\u2264 ${warningDays} ${warningDays === 1 ? "day" : "days"})`;
 
   let items = getInventoryData().filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesLoc = activeLocation === "All" || item.location === activeLocation;
+    const matchesLoc = selectedLocations.size === 0 || selectedLocations.has(item.location);
     const matchesExp = !expiringOnly || (Number.isFinite(item.daysUntilExpiration) && item.daysUntilExpiration <= warningDays);
     return matchesSearch && matchesLoc && matchesExp;
   });
 
   items.sort((a, b) => {
-    if (sortBy === "expiry") return (a.daysUntilExpiration ?? Infinity) - (b.daysUntilExpiration ?? Infinity);
+    if (sortBy === "expiry") {
+      const aDays = Number.isFinite(a.daysUntilExpiration) ? a.daysUntilExpiration : Infinity;
+      const bDays = Number.isFinite(b.daysUntilExpiration) ? b.daysUntilExpiration : Infinity;
+      return aDays - bDays;
+    }
     if (sortBy === "name") return a.name.localeCompare(b.name);
     if (sortBy === "location") return a.location.localeCompare(b.location);
     return 0;
   });
 
-  title.textContent = `Food inventory (${items.length} items)`;
+  title.textContent = `${items.length} ${items.length === 1 ? "item" : "items"}`;
   grid.innerHTML = "";
 
-  items.forEach((item) => {
-    const card = document.createElement("div");
-    card.className = "food-card";
+  if (items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "inventory-empty";
+    empty.textContent = "No items match your current filters.";
+    grid.appendChild(empty);
+    return;
+  }
 
-    const isShared = item.owner === "Shared";
+  items.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "food-card";
+
     const isWarning = Number.isFinite(item.daysUntilExpiration) && item.daysUntilExpiration <= warningDays;
 
-    card.innerHTML = `
-      <div class="food-name-row">
-        <p class="food-name"></p>
-        <button type="button" class="edit-food-btn">Edit</button>
+    row.innerHTML = `
+      <p class="food-name"></p>
+      <span class="location-badge"></span>
+      <span class="expiry-text ${isWarning ? "warning" : ""}">${formatExpirationText(item.daysUntilExpiration)}</span>
+      <div class="quantity-controls">
+        <button type="button" class="qty-btn minus">&minus;</button>
+        <span class="qty-label">
+          <span class="qty-number"></span>
+          <span class="qty-unit"></span>
+        </span>
+        <button type="button" class="qty-btn plus">+</button>
       </div>
-      <div class="badge-row">
-        <span class="location-badge"></span>
-        <button type="button" class="owner-badge ${isShared ? "shared" : "personal"}"></button>
-      </div>
-      <div class="food-card-footer">
-        <span class="expiry-text ${isWarning ? "warning" : ""}">${formatExpirationText(item.daysUntilExpiration)}</span>
-        <div class="quantity-controls">
-          <button type="button" class="qty-btn minus" aria-label="Decrease ${item.name} quantity">-</button>
-          <span class="qty-label">
-            <span class="qty-number"></span>
-            <span class="qty-unit"></span>
-          </span>
-          <button type="button" class="qty-btn plus" aria-label="Increase ${item.name} quantity">+</button>
-        </div>
-      </div>
+      <button type="button" class="edit-food-btn">Edit</button>
     `;
-    // Food names and other stored values are text, never HTML markup.
-    card.querySelector(".food-name").textContent = item.name;
-    card.querySelector(".location-badge").textContent = item.location;
-    card.querySelector(".owner-badge").textContent = item.owner;
-    card.querySelector(".qty-number").textContent = item.quantity;
-    card.querySelector(".qty-unit").textContent = item.unit;
 
-    const editButton = card.querySelector(".edit-food-btn");
+    // Food names and other stored values are text, never HTML markup.
+    const nameEl = row.querySelector(".food-name");
+    nameEl.textContent = item.name;
+    nameEl.title = item.name;
+    row.querySelector(".location-badge").textContent = item.location;
+    row.querySelector(".qty-number").textContent = item.quantity;
+    row.querySelector(".qty-unit").textContent = formatUnit(item.quantity, item.unit);
+
+    const minusBtn = row.querySelector(".minus");
+    minusBtn.setAttribute("aria-label", `Decrease ${item.name} quantity`);
+    minusBtn.addEventListener("click", () => updateQuantity(item.id, -1));
+
+    const plusBtn = row.querySelector(".plus");
+    plusBtn.setAttribute("aria-label", `Increase ${item.name} quantity`);
+    plusBtn.addEventListener("click", () => updateQuantity(item.id, 1));
+
+    const editButton = row.querySelector(".edit-food-btn");
     editButton.id = `edit-food-${item.id}`;
     editButton.setAttribute("aria-label", `Edit ${item.name}`);
     editButton.addEventListener("click", () => openFoodModal(item.id));
-    card.querySelector(".owner-badge").addEventListener("click", () => toggleOwner(item.id));
-    card.querySelector(".minus").addEventListener("click", () => updateQuantity(item.id, -1));
-    card.querySelector(".plus").addEventListener("click", () => updateQuantity(item.id, 1));
-    grid.appendChild(card);
+
+    grid.appendChild(row);
   });
 }
 
@@ -104,34 +159,26 @@ function updateQuantity(id, delta) {
   const idx = items.findIndex((i) => i.id === id);
   if (idx === -1) return;
 
+  const itemName = items[idx].name;
   items[idx].quantity = Math.round((items[idx].quantity + delta) * 100) / 100;
   if (items[idx].quantity <= 0) {
     items.splice(idx, 1);
+    document.getElementById("inventory-status").textContent = `${itemName} removed from your kitchen.`;
+  } else {
+    document.getElementById("inventory-status").textContent = "";
   }
-  saveInventoryData(items);
-  renderKitchenInventory();
-}
-
-function toggleOwner(id) {
-  const items = getInventoryData();
-  const item = items.find((i) => i.id === id);
-  if (!item) return;
-
-  const nextIndex = (ownersOrder.indexOf(item.owner) + 1) % ownersOrder.length;
-  item.owner = ownersOrder[nextIndex];
   saveInventoryData(items);
   renderKitchenInventory();
 }
 
 function openFoodModal(itemId = null) {
   const form = document.getElementById("add-food-form");
-  const item = itemId === null ? null : getInventoryData().find(food => food.id === itemId);
+  const item = itemId === null ? null : getInventoryData().find((food) => food.id === itemId);
   if (itemId !== null && !item) return;
 
   form.reset();
   document.getElementById("food-name-input").setCustomValidity("");
   const expiryInput = document.getElementById("food-expiry-input");
-  expiryInput.min = Math.min(0, item?.daysUntilExpiration ?? 0);
   editingFoodId = itemId;
   foodDialogReturnId = item ? `edit-food-${item.id}` : "open-add-modal-btn";
   document.getElementById("food-modal-title").textContent = item ? "Edit Food in Kitchen" : "Add Food to Kitchen";
@@ -141,13 +188,15 @@ function openFoodModal(itemId = null) {
     document.getElementById("food-name-input").value = item.name;
     document.getElementById("food-qty-input").value = item.quantity;
     const unitInput = document.getElementById("food-unit-input");
-    if (![...unitInput.options].some(option => option.value === item.unit)) {
+    if (![...unitInput.options].some((option) => option.value === item.unit)) {
       unitInput.add(new Option(item.unit, item.unit));
     }
     unitInput.value = item.unit;
     document.getElementById("food-location-input").value = item.location;
-    document.getElementById("food-owner-input").value = item.owner;
-    expiryInput.value = item.daysUntilExpiration ?? "";
+    expiryInput.value = item.expirationDate
+      || (Number.isFinite(item.daysUntilExpiration) ? dateOffsetString(item.daysUntilExpiration) : "");
+  } else {
+    expiryInput.value = "";
   }
 
   document.getElementById("add-food-modal").classList.add("open");
@@ -166,6 +215,7 @@ function closeFoodModal() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  syncLocationFilterButtons();
   renderKitchenInventory();
 
   document.getElementById("kitchen-search").addEventListener("input", (e) => {
@@ -175,9 +225,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeLocation = btn.dataset.location;
+      const loc = btn.dataset.location;
+      if (loc === "All") {
+        selectedLocations.clear();
+      } else {
+        if (selectedLocations.has(loc)) {
+          selectedLocations.delete(loc);
+        } else {
+          selectedLocations.add(loc);
+        }
+        if (selectedLocations.size === ALL_LOCATIONS.length) {
+          selectedLocations.clear();
+        }
+      }
+      activeLocation = selectedLocations.size === 0 ? "All" : [...selectedLocations].join(",");
+      syncLocationFilterButtons();
       renderKitchenInventory();
     });
   });
@@ -189,12 +251,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("sort-select").addEventListener("change", (e) => {
     sortBy = e.target.value;
-    renderKitchenInventory();
-  });
-
-  document.getElementById("reset-demo-btn").addEventListener("click", () => {
-    resetInventoryData();
-    document.getElementById("inventory-status").textContent = "Demo inventory restored.";
     renderKitchenInventory();
   });
 
@@ -230,17 +286,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const items = getInventoryData();
     const expiryInput = document.getElementById("food-expiry-input");
+    const expirationDate = expiryInput.value || null;
     const food = {
       name: nameInput.value.trim(),
       quantity: Number(document.getElementById("food-qty-input").value),
       unit: document.getElementById("food-unit-input").value,
       location: document.getElementById("food-location-input").value,
-      owner: document.getElementById("food-owner-input").value,
-      daysUntilExpiration: expiryInput.value === "" ? null : expiryInput.valueAsNumber
+      expirationDate,
+      daysUntilExpiration: expirationDate ? daysToExpiration(expirationDate) : null
     };
+
     const isEditing = editingFoodId !== null;
     if (isEditing) {
-      const index = items.findIndex(item => item.id === editingFoodId);
+      const index = items.findIndex((item) => item.id === editingFoodId);
       if (index === -1) {
         document.getElementById("inventory-status").textContent = "That item is no longer in your kitchen.";
         closeFoodModal();
@@ -248,14 +306,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       items[index] = { ...items[index], ...food };
-      if (Object.hasOwn(items[index], "expirationDate")) {
-        const expiration = new Date();
-        if (food.daysUntilExpiration !== null) expiration.setDate(expiration.getDate() + food.daysUntilExpiration);
-        items[index].expirationDate = food.daysUntilExpiration === null ? null : localDateString(expiration);
-      }
+      delete items[index].owner;
     } else {
       items.push({ id: "item-" + Date.now(), ...food });
     }
+
     saveInventoryData(items);
     e.target.reset();
     renderKitchenInventory();

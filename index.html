@@ -16,35 +16,29 @@
     <!-- TAB 1: Kitchen Screen -->
     <div id="tab-kitchen" class="tab-content active">
       <div class="kitchen-top-header">
-        <div class="header-title-group">
-          <h1 class="screen-title-left">My Kitchen</h1>
-          <span class="household-badge">Apt 4B (4 Members)</span>
-        </div>
-        <div class="header-btn-group">
-          <button type="button" id="reset-demo-btn" class="secondary-btn">Reset Demo Data</button>
-          <button type="button" id="open-add-modal-btn" class="primary-btn">+ Add food</button>
-        </div>
+        <h1 class="screen-title-left">Kitchen</h1>
+        <button type="button" id="open-add-modal-btn" class="primary-btn">+ Add food</button>
       </div>
 
       <div class="search-filter-bar">
-        <input type="text" id="kitchen-search" class="search-input" placeholder="Search kitchen (e.g., spinach, eggs, milk)...">
-        <div class="location-filters">
-          <button type="button" class="filter-btn active" data-location="All">All</button>
-          <button type="button" class="filter-btn" data-location="Fridge">Fridge</button>
-          <button type="button" class="filter-btn" data-location="Pantry">Pantry</button>
-          <button type="button" class="filter-btn" data-location="Freezer">Freezer</button>
+        <input type="text" id="kitchen-search" class="search-input" placeholder="Search kitchen...">
+        <div class="location-filters" role="group" aria-label="Filter by storage location">
+          <button type="button" class="filter-btn active" data-location="All" aria-pressed="true">All</button>
+          <button type="button" class="filter-btn" data-location="Fridge" aria-pressed="false">Fridge</button>
+          <button type="button" class="filter-btn" data-location="Pantry" aria-pressed="false">Pantry</button>
+          <button type="button" class="filter-btn" data-location="Freezer" aria-pressed="false">Freezer</button>
         </div>
       </div>
 
       <div class="inventory-controls-row">
-        <h2 id="inventory-count-title" class="section-heading">Food inventory (9 items)</h2>
+        <h2 id="inventory-count-title" class="section-heading">11 items</h2>
         <div class="controls-right">
           <label class="expiring-pill">
             <input type="checkbox" id="expiring-soon-toggle">
-            <span id="expiring-soon-label">Expiring Soon (&le; 3 days)</span>
+            <span id="expiring-soon-label">Expiring (&le; 3 days)</span>
           </label>
-          <select id="sort-select" class="sort-select">
-            <option value="expiry">Sort: Expiration (Soonest)</option>
+          <select id="sort-select" class="sort-select" aria-label="Sort inventory">
+            <option value="expiry">Sort: Expiration</option>
             <option value="name">Sort: Name (A-Z)</option>
             <option value="location">Sort: Location</option>
           </select>
@@ -337,6 +331,10 @@
               <option value="bag">bag</option>
               <option value="cans">cans</option>
               <option value="eggs">eggs</option>
+              <option value="gallon">gallon</option>
+              <option value="loaf">loaf</option>
+              <option value="pack">pack</option>
+              <option value="bottle">bottle</option>
             </select>
           </div>
         </div>
@@ -350,18 +348,9 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="food-owner-input">Ownership</label>
-            <select id="food-owner-input">
-              <option value="Shared">Shared</option>
-              <option value="Alex's">Alex's</option>
-              <option value="Suhaas's">Suhaas's</option>
-              <option value="You">You</option>
-            </select>
+            <label for="food-expiry-input">Expiration date <span class="optional-label">(optional)</span></label>
+            <input type="date" id="food-expiry-input">
           </div>
-        </div>
-        <div class="form-group">
-          <label for="food-expiry-input">Days until expiration (optional)</label>
-          <input type="number" id="food-expiry-input" value="7" min="0">
         </div>
         <div class="modal-actions">
           <button type="button" id="cancel-add-modal-btn" class="secondary-btn">Cancel</button>
@@ -372,7 +361,7 @@
   </div>
 
 
-  <!-- FIXED BOTTOM NAV BAR -->
+  <!-- BOTTOM NAV BAR -->
   <div id="nav-bar">
 
     <button class="nav-button active" onclick="switchTab('tab-kitchen', this)">
