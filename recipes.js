@@ -355,7 +355,7 @@ let recipes = [
       .map(item => item.trim())
       .filter(item => item !== "");
   
-    if (!name || !description || ingredients.length === 0 ||
+    if (!name || ingredients.length === 0 ||
         instructions.length === 0 || time < 1 || servings < 1) {
       alert("Please fill out all recipe fields.");
       return;
